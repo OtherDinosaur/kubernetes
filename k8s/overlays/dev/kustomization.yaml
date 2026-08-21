@@ -1,0 +1,26 @@
+namespace: k8s-lab-dev
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+images:
+  - name: k8s-config-demo
+    newName: k8s-config-demo
+    newTag: local
+
+configMapGenerator:
+  - name: k8s-config-demo-config
+    literals:
+      - APP_ENV=development
+      - APP_MESSAGE=Olá do ambiente de desenvolvimento
+      - APP_VERSION=1.0.0
+
+secretGenerator:
+  - name: k8s-config-demo-secret
+    envs:
+      - secret.env
+
+generatorOptions:
+  disableNameSuffixHash: true
+

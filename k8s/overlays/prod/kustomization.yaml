@@ -1,0 +1,26 @@
+namespace: k8s-lab-prod
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+images:
+  - name: k8s-config-demo
+    newName: ghcr.io/SEU_USUARIO/k8s-config-demo
+    newTag: 1.0.0
+
+configMapGenerator:
+  - name: k8s-config-demo-config
+    literals:
+      - APP_ENV=production
+      - APP_MESSAGE=Olá do ambiente de produção
+      - APP_VERSION=1.0.0
+
+secretGenerator:
+  - name: k8s-config-demo-secret
+    envs:
+      - secret.env
+
+generatorOptions:
+  disableNameSuffixHash: true
+
