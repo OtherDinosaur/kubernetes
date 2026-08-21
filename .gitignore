@@ -1,0 +1,8 @@
+node_modules/
+coverage/
+.env
+.env.*
+!.env.example
+k8s/**/secret.env
+!k8s/**/secret.env.example
+
