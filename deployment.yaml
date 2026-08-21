@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: minha-api
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: minha-api
+
+  template:
+    metadata:
+      labels:
+        app: minha-api
+
+    spec:
+      containers:
+        - name: minha-api
+          image: minha-api:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 5000
