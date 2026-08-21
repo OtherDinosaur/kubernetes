@@ -77,15 +77,16 @@ O workflow em `.github/workflows/ci.yml` executa lint, testes automatizados e bu
 
 ## Integrantes
 
-Preencher antes da entrega:
 
-| Integrante | Matrícula | Contribuição principal |
+
+| Integrante | Matrícula |
+
 | --- | --- | --- |
-| Nome do integrante 1 | matrícula | documentação e arquitetura |
-| Nome do integrante 2 | matrícula | aplicação e testes |
-| Nome do integrante 3 | matrícula | manifestos Kubernetes |
-| Nome do integrante 4 | matrícula | CI e validação |
-| Nome do integrante 5 | matrícula | pesquisa e apresentação |
+
+| José Luiz De Lima Mendes | 2025000407 | 
+
+| Dorian Dayvid Gomes Feitosa | 2025000891 | 
+
 
 ## Licença
 
