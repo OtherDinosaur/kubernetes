@@ -5,7 +5,7 @@ metadata:
   name: minha-api
 
 spec:
-  replicas: 3
+  replicas: 6
 
   selector:
     matchLabels:

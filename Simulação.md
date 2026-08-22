@@ -1,5 +1,7 @@
 # Como reproduzir a simulação
 
+Link para o vídeo da simulação guiada: https://youtu.be/lKDEEdScto8
+
 Essa é a estrutura total do projeto que vamos simular:
 
                                USUÁRIOS
@@ -150,6 +152,8 @@ kind version
 kubectl version --client
 docker --version
 ```
+
+Neste repositório, ao criar nossa imagem, os arquivos em .devcontainer vão automaticamente ter instalado o Kind. Se quiser reproduzir esse comportamento em outro projeto, basta copiar esta mesma pasta.
 
 2. Criar o primeiro cluster
 
@@ -603,6 +607,18 @@ Se quiser remover também a imagem da API:
 
 ```bash
 docker rmi minha-api:latest
+```
+
+Caso receba uma resposta do daemon dizendo que ainda existe um container usando a imagem, use:
+
+```bash
+docker image prune -a
+```
+
+E confirme com y. Isso vai forçar a destruição da imagem. E para garantir que não existem mais recursos do docker inicializados que não estão sendo utilizados, use:
+
+```bash
+docker system prune -a
 ```
 
 Ao final da simulação, construímos uma pequena infraestrutura Kubernetes capaz de:
