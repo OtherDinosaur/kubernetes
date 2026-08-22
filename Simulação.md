@@ -1,4 +1,4 @@
-## Como reproduzir a simulação
+# Como reproduzir a simulação
 
 Essa é a estrutura total do projeto que vamos simular:
 
@@ -100,232 +100,510 @@ Requisição 3 → API #3
 
 Em uma pasta, copie os 3 arquivos da pasta `main` desse repositório, de modo que fiquem dessa forma:
 
+```text
 docker-kubernetes-simulacao/
 │
 ├── app.py
 ├── requirements.txt
 └── Dockerfile
+```
 
 ### Construir a imagem
 
-No terminal bash, digite: 
- 
-`docker build -t minha-api .`
+No terminal bash, digite:
+
+```bash
+docker build -t minha-api .
+```
 
 Agora temos uma imagem Docker. Uma imagem é como o molde da nossa aplicação, e o container é uma instância criada a partir desse molde.
 
 ### Criando o primeiro container
 
-Ainda no bash, execute: 
+Ainda no bash, execute:
 
-`docker run -p 5000:5000 --name api-1 minha-api`
+```bash
+docker run -p 5000:5000 --name api-1 minha-api
+```
 
 Abrindo no navegador o link `http://localhost:5000`, você deverá receber a frase "Olá! Eu sou uma API rodando em um container."
 
 E `http://localhost:5000/info` deverá retornar algo parecido com:
 
+```json
 {
     "mensagem": "Requisição atendida!",
     "container": "algum-id"
 }
+```
 
 ## Entra o Kubernetes
 
 Agora que uma imagem foi criada e um container de exemplo foi testado, podemos iniciar a simulação de Kubernetes.
 
-1. Criação do cluster com Kind
+# Roteiro — Simulação Kubernetes com Kind
 
-Primeiramente, instalamos o Kind (Kubernetes IN Docker) e criamos um cluster Kubernetes local:
+1. Verificar o Kind
 
+```bash
+kind version
+kubectl version --client
+docker --version
+```
+
+2. Criar o primeiro cluster
+
+```bash
 kind create cluster --name laboratorio
+```
 
-O Kind utiliza containers Docker para representar os Nodes do cluster.
+Verifique:
 
-A partir desse momento, nossa aplicação deixou de ser executada apenas diretamente pelo Docker e passou a ser administrada pelo Kubernetes.
+```bash
+kubectl get nodes
+```
 
-2. Deployment da aplicação
+Deve aparecer algo semelhante a:
 
-Utilizamos um Deployment para informar ao Kubernetes como nossa API deveria ser executada.
+```text
+NAME                    STATUS   ROLES
+laboratorio-control-plane   Ready    control-plane
+```
 
-Inicialmente, configuramos algumas réplicas da API:
+3. Carregar a imagem da API no Kind
 
-replicas: 3
+Supondo que sua imagem se chame minha-api:latest:
 
-O Kubernetes então criou os Pods correspondentes.
+```bash
+kind load docker-image minha-api:latest --name laboratorio
+```
 
-A principal ideia observada foi que não precisávamos criar cada container manualmente. Em vez disso, declaramos o estado desejado:
+4. Criar o Deployment
 
-"Quero três réplicas da minha aplicação."
+O deployment.yaml já está na pasta do diretório, copie ele e use na simulação.
 
-O Kubernetes ficou responsável por criar e manter essas réplicas.
+Aplique:
 
-3. Teste de recuperação de Pods
+```bash
+kubectl apply -f deployment.yaml
+```
 
-Removemos manualmente um dos Pods:
+Confira:
 
-kubectl delete pod <nome-do-pod>
+```bash
+kubectl get deployments
+kubectl get pods
+```
 
-O Kubernetes percebeu que o número de réplicas existentes havia ficado abaixo do desejado e criou automaticamente um novo Pod.
+5. Testar a recuperação automática
 
-Isso demonstrou o princípio de reconciliação do Kubernetes:
+Descubra um Pod:
 
-Estado desejado: 3 Pods
-Estado atual:    2 Pods
-                     ↓
-              Kubernetes cria 1 Pod
-                     ↓
-Estado atual:    3 Pods
-4. Criação de um Service
+```bash
+kubectl get pods
+```
 
-Criamos um Service do tipo NodePort para fornecer um ponto de acesso estável à aplicação:
+Apague um:
 
-Usuário
-   ↓
-Service
-   ↓
-Pods
+```bash
+kubectl delete pod NOME_DO_POD
+```
 
-Isso resolveu um problema importante: os Pods são temporários e seus endereços podem mudar, mas o Service fornece um endereço estável para acessar as réplicas.
+Depois:
 
-Também utilizamos:
+```bash
+kubectl get pods
+```
 
+O Kubernetes deverá criar outro automaticamente.
+
+6. Criar o Service
+
+Da mesma forma, use o service.yaml, como está no repositório.
+
+Aplique:
+
+```bash
+kubectl apply -f service.yaml
+```
+
+Confira:
+
+```bash
+kubectl get services
+```
+
+7. Acessar a API
+
+Como estamos no Codespaces/Kind, vamos usar port-forward:
+
+```bash
 kubectl port-forward service/minha-api 5000:5000
+```
 
-para acessar a API através do Codespace.
+Em outro terminal:
 
-5. Escalonamento manual
+```bash
+curl http://localhost:5000/
+```
 
-Alteramos o número de réplicas do Deployment para observar o Kubernetes criar várias instâncias da aplicação.
+E, se existir:
 
-Por exemplo:
+```bash
+curl http://localhost:5000/health
+```
 
+8. Escalonamento manual
+
+Edite:
+
+```yaml
+replicas: 6
+```
+
+e aplique:
+
+```bash
+kubectl apply -f deployment.yaml
+```
+
+Confira:
+
+```bash
+kubectl get pods
+```
+
+Também podemos experimentar:
+
+```yaml
 replicas: 10
+```
 
-O Kubernetes criou automaticamente os dez Pods.
+e:
 
-Também experimentamos valores maiores para demonstrar que uma aplicação pode possuir dezenas ou centenas de instâncias sem que cada uma represente um projeto diferente.
+```bash
+kubectl apply -f deployment.yaml
+```
 
-A ideia foi:
+9. Criar o cluster com múltiplos Nodes
 
-Uma aplicação
-     ↓
-Deployment
-     ↓
-Várias réplicas
-     ↓
-Vários Pods
-     ↓
-Containers
-6. Cluster com múltiplos Nodes
+Agora crie cluster.yaml:
 
-Criamos um segundo cluster Kind utilizando um arquivo de configuração:
-
+```yaml
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
-
 
 nodes:
   - role: control-plane
   - role: worker
   - role: worker
+```
 
-Assim, nosso novo cluster possuía:
+Crie:
 
-1 Node control-plane
-2 Nodes worker
+```bash
+kind create cluster \
+  --name laboratorio-multi \
+  --config cluster.yaml
+```
 
-A arquitetura passou a ser:
+Confira os clusters:
 
-             Cluster
-                │
-       ┌────────┼────────┐
-       ↓        ↓        ↓
- Control-plane Worker  Worker
+```bash
+kind get clusters
+```
 
-Depois colocamos nossa aplicação nesse novo cluster e observamos que os Pods eram distribuídos entre os diferentes Nodes.
+10. Selecionar o novo cluster
 
-Utilizamos:
+```bash
+kubectl config use-context kind-laboratorio-multi
+```
 
+Confira:
+
+```bash
+kubectl get nodes
+```
+
+Você deverá ter:
+
+```text
+laboratorio-multi-control-plane
+laboratorio-multi-worker
+laboratorio-multi-worker2
+```
+
+11. Colocar a imagem no novo cluster
+
+```bash
+kind load docker-image minha-api:latest --name laboratorio-multi
+```
+
+12. Implantar a aplicação no novo cluster
+
+```bash
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+```
+
+Confira onde os Pods estão:
+
+```bash
 kubectl get pods -o wide
+```
 
-para visualizar em qual Node cada Pod estava sendo executado.
+A coluna NODE mostrará em qual Node cada Pod foi colocado.
 
-7. Simulação de falha de um Node
+13. Simular a falha de um Node
 
-Como cada Node do Kind é representado por um container Docker, conseguimos simular a falha de um Node:
+Veja os containers do Kind:
 
+```bash
+docker ps --format "table {{.Names}}\t{{.Status}}"
+```
+
+Você verá:
+
+```text
+laboratorio-multi-control-plane
+laboratorio-multi-worker
+laboratorio-multi-worker2
+```
+
+Pare um worker:
+
+```bash
 docker stop laboratorio-multi-worker
+```
 
-Isso permitiu observar a ideia de tolerância a falhas do Kubernetes.
+Observe:
 
-Em um ambiente real, diferentes Nodes representam máquinas distintas. Portanto, a perda de uma máquina não precisa significar a perda completa da aplicação, pois suas réplicas podem estar distribuídas entre outros Nodes.
-
-8. Instalação do Metrics Server
-
-Para permitir que o Kubernetes acompanhasse o consumo de recursos dos Pods, instalamos o Metrics Server.
-
-Depois de resolver o problema de certificado do ambiente Kind, conseguimos executar:
-
-kubectl top pods
+```bash
+kubectl get nodes
+```
 
 e:
 
+```bash
+kubectl get pods -o wide
+```
+
+Para restaurá-lo:
+
+```bash
+docker start laboratorio-multi-worker
+```
+
+14. Instalar o Metrics Server
+
+```bash
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+```
+
+Verifique:
+
+```bash
+kubectl get pods -n kube-system
+```
+
+15. Corrigir o TLS do Metrics Server no Kind
+
+Como vimos na nossa simulação, o Kind pode apresentar:
+
+```text
+x509: cannot validate certificate
+```
+
+Aplique:
+
+```bash
+kubectl patch deployment metrics-server -n kube-system --type=json -p='[
+  {
+    "op": "add",
+    "path": "/spec/template/spec/containers/0/args/-",
+    "value": "--kubelet-insecure-tls"
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/containers/0/args/-",
+    "value": "--kubelet-preferred-address-types=InternalIP,Hostname"
+  }
+]'
+```
+
+Aguarde:
+
+```bash
+kubectl get pods -n kube-system
+```
+
+Até aparecer:
+
+```text
+metrics-server-xxxxx    1/1    Running
+```
+
+16. Testar as métricas
+
+```bash
 kubectl top nodes
+```
 
-Assim, passamos a visualizar informações como:
+E:
 
-CPU
-Memória
+```bash
+kubectl top pods
+```
 
-dos Pods e Nodes.
+Se aparecer CPU e memória, está tudo pronto.
 
-O Metrics Server forneceu as métricas que seriam utilizadas posteriormente pelo autoscaling.
+17. Criar o HPA
 
-9. Criação do Horizontal Pod Autoscaler
+Crie hpa.yaml (para essa simulação, use o a)
 
-Criamos um HorizontalPodAutoscaler (HPA) configurado para monitorar o uso de CPU:
+Aplique:
 
+```bash
+kubectl apply -f hpa.yaml
+```
+
+Confira:
+
+```bash
+kubectl get hpa
+```
+
+18. Observar o autoscaling
+
+Abra um terminal:
+
+```bash
+kubectl get hpa -w
+```
+
+Outro:
+
+```bash
+kubectl get pods -w
+```
+
+Outro:
+
+```bash
+kubectl top pods
+```
+
+19. Gerar carga
+
+Se o port-forward estiver ativo:
+
+```bash
+while true; do curl -s http://localhost:5000/ > /dev/null; done
+```
+
+Deixe rodando.
+
+O fluxo que estamos tentando observar é:
+
+Carga aumenta
+     ↓
+CPU aumenta
+     ↓
+Metrics Server mede
+     ↓
+HPA percebe
+     ↓
+Deployment aumenta réplicas
+     ↓
+Mais Pods
+
+Você pode acompanhar:
+
+```bash
+kubectl get hpa
+```
+
+e:
+
+```bash
+kubectl get pods
+```
+
+20. Parar a carga
+
+Pressione:
+
+```text
+Ctrl + C
+```
+
+Depois continue observando:
+
+```bash
+kubectl get hpa -w
+```
+
+O HPA deverá eventualmente reduzir as réplicas, respeitando:
+
+```text
 minReplicas: 2
-maxReplicas: 10
+```
 
-com uma utilização média desejada de:
+Portanto, o ciclo completo é:
 
-averageUtilization: 50
+          CARGA
+            │
+            ▼
+       ┌──────────┐
+       │   Pods   │
+       └────┬─────┘
+            │
+            ▼
+     Metrics Server
+            │
+            ▼
+          HPA
+       ↙       ↘
+   carga ↑    carga ↓
+      │          │
+      ▼          ▼
+  + réplicas  - réplicas
+      │          │
+      └────┬─────┘
+           ▼
+       Deployment
+           │
+           ▼
+         Pods
 
-Assim, o Kubernetes recebeu uma regra semelhante a:
+21. Limpar tudo no final
 
-"Mantenha entre 2 e 10 réplicas e tente manter a utilização média de CPU em aproximadamente 50%."
+Como usamos dois clusters:
 
-10. Geração de carga
+```bash
+kind get clusters
+```
 
-Por fim, geramos requisições continuamente para nossa API para aumentar a carga.
+E podemos simplesmente apagar ambos:
 
-O HPA passou a observar as métricas fornecidas pelo Metrics Server:
+```bash
+kind delete cluster --name laboratorio
+kind delete cluster --name laboratorio-multi
+```
 
-Carga
-  ↓
-CPU dos Pods
-  ↓
-Metrics Server
-  ↓
-HPA
+Confira:
 
-Quando a carga aumenta, o HPA pode aumentar o número de réplicas:
+```bash
+kind get clusters
+```
 
-2 Pods
-   ↓
-6 Pods
-   ↓
-10 Pods
+Não deverá aparecer nenhum cluster.
 
-Quando a carga diminui, o processo ocorre no sentido contrário:
+Se quiser remover também a imagem da API:
 
-10 Pods
-   ↓
-6 Pods
-   ↓
-2 Pods
-Resultado final
+```bash
+docker rmi minha-api:latest
+```
 
 Ao final da simulação, construímos uma pequena infraestrutura Kubernetes capaz de:
 
