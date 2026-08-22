@@ -41,6 +41,8 @@ flowchart LR
 
 ## Início rápido
 
+Link para o vídeo da simulação alternativa: https://youtu.be/lKDEEdScto8
+
 ### 1. Validar a aplicação
 
 ```powershell
